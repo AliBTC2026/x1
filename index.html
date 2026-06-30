@@ -1,0 +1,22 @@
+const DEFAULT_IMAGE='assets/exterior.png';
+const defaultSessions=[
+{id:crypto.randomUUID(),name:'جلسة مخمل VIP',price:'350 ريال',description:'جلسة فاخرة بخصوصية عالية مناسبة للضيوف والاجتماعات.',people:'8 - 12',duration:'4 ساعات',services:['شاشة','قهوة وشاي','ضيافة','واي فاي'],image:DEFAULT_IMAGE,available:true},
+{id:crypto.randomUUID(),name:'جلسة العائلة',price:'300 ريال',description:'جلسة مريحة للعائلة والأصدقاء مع تجهيزات كاملة.',people:'6 - 10',duration:'4 ساعات',services:['ضيافة','جلسة أرضية','تكييف','مواقف'],image:DEFAULT_IMAGE,available:true},
+{id:crypto.randomUUID(),name:'جلسة الأصدقاء',price:'250 ريال',description:'خيار عملي ومرتب للسهرات الخفيفة والحجوزات اليومية.',people:'4 - 8',duration:'3 ساعات',services:['شاشة','ألعاب','قهوة','واي فاي'],image:DEFAULT_IMAGE,available:true},
+{id:crypto.randomUUID(),name:'القاعة الخاصة',price:'500 ريال',description:'مساحة أكبر للمناسبات الخاصة والاستقبالات.',people:'12 - 20',duration:'5 ساعات',services:['ضيافة موسعة','شاشة كبيرة','خدمة خاصة','خصوصية'],image:DEFAULT_IMAGE,available:true}
+];
+const defaultSettings={name:'ديوانية مخمل',phone:'05xxxxxxxx',whatsapp:'https://wa.me/966500000000',map:'https://maps.app.goo.gl/NhhGSX7V8s8mft5S6',hours:'يوميًا من 4 مساءً إلى 2 صباحًا'};
+const get=(k,d)=>JSON.parse(localStorage.getItem(k)||JSON.stringify(d));
+const set=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+if(!localStorage.getItem('mokhmal_sessions')) set('mokhmal_sessions',defaultSessions);
+if(!localStorage.getItem('mokhmal_settings')) set('mokhmal_settings',defaultSettings);
+const $=s=>document.querySelector(s);
+const toast=t=>{const el=$('#toast');el.textContent=t;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2600)};
+window.addEventListener('load',()=>setTimeout(()=>$('#loader')?.classList.add('hide'),650));
+document.addEventListener('pointermove',e=>{const s=$('#spotlight'); if(s){s.style.left=e.clientX+'px';s.style.top=e.clientY+'px'}});
+const obs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('show')}),{threshold:.12});document.querySelectorAll('.reveal').forEach(e=>obs.observe(e));
+function renderSessions(){const sessions=get('mokhmal_sessions',defaultSessions);const grid=$('#sessionsGrid');const select=$('#sessionSelect');grid.innerHTML=sessions.map(s=>`<article class="session-card ${!s.available?'unavailable':''}"><img src="${s.image||DEFAULT_IMAGE}" alt="${s.name}"><div class="body"><h3>${s.name}</h3><div class="price">${s.price}</div><p>${s.description||''}</p><div class="meta"><span>👥 ${s.people} أشخاص</span><span>⏱ ${s.duration}</span><span>${s.available?'✅ متاحة':'⛔ غير متاحة'}</span></div><div class="chips">${(s.services||[]).map(x=>`<span>${x}</span>`).join('')}</div><button class="btn gold" ${!s.available?'disabled':''} onclick="bookSession('${s.name}')">احجز</button></div></article>`).join('');select.innerHTML=sessions.filter(s=>s.available).map(s=>`<option>${s.name}</option>`).join('')}
+window.bookSession=name=>{$('#sessionSelect').value=name;location.hash='booking';toast('تم اختيار '+name)};
+$('#bookingForm')?.addEventListener('submit',e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.target));data.id=crypto.randomUUID();data.status='جديد';data.createdAt=new Date().toISOString();const bookings=get('mokhmal_bookings',[]);bookings.unshift(data);set('mokhmal_bookings',bookings);toast('تم حفظ طلب الحجز');const st=get('mokhmal_settings',defaultSettings);const msg=`طلب حجز جديد%0Aالاسم: ${data.name}%0Aالجوال: ${data.phone}%0Aالتاريخ: ${data.date}%0Aالوقت: ${data.time}%0Aالجلسة: ${data.session}%0Aالأشخاص: ${data.people}%0Aملاحظات: ${data.notes||'-'}`;setTimeout(()=>window.open(`${st.whatsapp}?text=${msg}`,'_blank'),500);e.target.reset();renderSessions()});
+const st=get('mokhmal_settings',defaultSettings);$('#waBtn')?.setAttribute('href',st.whatsapp);
+renderSessions();
